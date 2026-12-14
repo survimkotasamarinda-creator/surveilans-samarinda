@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Sistem Surveilans</title>
+  <meta name="description" content="Sistem Informasi Surveilans Penyakit Potensial KLB — Dinas Kesehatan Kota Samarinda">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F5FBF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='M9 12h6'/%3E%3Cpath d='M12 9v6'/%3E%3C/svg%3E">
+  <script>try{var t=localStorage.getItem('thm')||'sistem';document.documentElement.dataset.theme=(t==='gelap'||(t==='sistem'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light'}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css?v=1.2.0">
+</head>
+<body>
+  <script>
+    /* Pengaman: bila aplikasi tidak selesai dimuat (mis. peramban HP lama / koneksi buruk), tampilkan penyebabnya */
+    window.__err = []; window.addEventListener('error', function (e) { window.__err.push(e.message || 'Galat tidak dikenal'); });
+    setTimeout(function () { var b = document.getElementById('boot'); if (!b || /\boff\b/.test(b.className)) return;
+      b.innerHTML = ''; var d = document.createElement('div'); d.style.cssText = 'padding:24px;text-align:center;max-width:340px;font:14px/20px sans-serif';
+      var t = document.createElement('b'); t.textContent = 'Aplikasi belum dapat dimuat'; var p = document.createElement('p'); p.style.margin = '8px 0 16px'; p.textContent = 'Periksa koneksi internet, lalu muat ulang. Bila berulang, kirim pesan di bawah ini ke admin: ' + (window.__err[0] || 'tidak ada galat tercatat') + ' | ' + navigator.userAgent.slice(0, 90);
+      var bt = document.createElement('button'); bt.textContent = 'Muat ulang'; bt.style.cssText = 'min-height:44px;padding:0 20px;border-radius:10px;border:0;background:#1F5FBF;color:#fff;font-size:15px'; bt.onclick = function () { location.reload(); };
+      d.appendChild(t); d.appendChild(p); d.appendChild(bt); b.appendChild(d); b.className = ''; }, 15000);
+  </script>
+  <!-- Layar muat awal -->
+  <div id="boot" role="status" aria-live="polite"><div class="spin"></div><div class="mut">Memuat aplikasi…</div><noscript><p style="padding:16px;text-align:center">Aplikasi ini membutuhkan JavaScript. Aktifkan JavaScript pada peramban Anda.</p></noscript></div>
+
+  <!-- Dashboard publik (tanpa login, hanya data agregat) -->
+  <div id="v-pub" hidden></div>
+  <!-- Halaman masuk -->
+  <div id="v-login" hidden></div>
+  <div id="v-fatal" hidden></div>
+
+  <!-- Aplikasi internal (SPA: semua halaman dimuat sekali, navigasi tanpa reload) -->
+  <div id="v-app" hidden>
+    <div id="app">
+      <aside class="side" id="side" aria-label="Menu utama">
+        <div class="brand"><div class="logo"></div><div><b data-appname>Sistem Surveilans</b><small>Dinas Kesehatan Kota Samarinda</small></div></div>
+        <nav class="nav" id="nav" aria-label="Navigasi"></nav>
+        <div class="nav-foot"><button class="nav-out" data-act="profil"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil &amp; Kata Sandi</span></button><button class="nav-out" data-act="logout"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg><span>Keluar</span></button></div>
+      </aside>
+      <div class="scrim" id="scrim" data-act="menu"></div>
+      <div class="main">
+        <header class="top">
+          <button class="icb" id="btnMenu" data-act="menu" aria-label="Buka menu"><svg class="ic" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
+          <div class="top-title" id="topTitle">Dashboard</div>
+          <div class="search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="topSearch" type="search" placeholder="Cari kode kasus, nama, atau faskes…" aria-label="Cari kasus"></div>
+          <div class="grow"></div>
+          <div class="pillw" id="wkPill"></div>
+          <button class="icb" id="btnTheme" data-act="theme" aria-label="Ganti mode tampilan"></button>
+          <button class="icb" data-act="bell" aria-label="Notifikasi"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="dot" id="dotNotif" hidden></i></button>
+          <button class="me" data-act="profil" aria-label="Profil saya"><span class="av" id="meAv"></span><span class="mt"><b id="meNm"></b><small id="meRl"></small></span></button>
+        </header>
+        <main id="content">
+          <section class="page" id="pg-dash" aria-label="Dashboard"></section>
+          <section class="page" id="pg-input" aria-label="Input kasus"></section>
+          <section class="page" id="pg-ll" aria-label="Linelist kasus"></section>
+          <section class="page" id="pg-detail" aria-label="Detail kasus"></section>
+          <section class="page" id="pg-skdr" aria-label="Rekap SKDR"></section>
+          <section class="page" id="pg-ana" aria-label="Analisis dan peta"></section>
+          <section class="page" id="pg-monev" aria-label="Monitoring dan evaluasi"></section>
+          <section class="page" id="pg-info" aria-label="Pusat informasi"></section>
+          <section class="page" id="pg-form" aria-label="Manajemen formulir"></section>
+          <section class="page" id="pg-admin" aria-label="Pengguna dan fasilitas"></section>
+          <section class="page" id="pg-set" aria-label="Pengaturan"></section>
+          <section class="page" id="pg-notif" aria-label="Notifikasi"></section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal (pratinjau & konfirmasi — tidak pernah membuka tab baru) -->
+  <div class="mdl" id="mdl" role="dialog" aria-modal="true"><div class="dlg" id="dlg"></div></div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js?v=1.2.0"></script>
+  <script src="js/core.js?v=1.2.0"></script>
+  <script src="js/api.js?v=1.2.0"></script>
+  <script src="js/komponen.js?v=1.2.0"></script>
+  <script src="js/halaman-dashboard.js?v=1.2.0"></script>
+  <script src="js/halaman-kasus.js?v=1.2.0"></script>
+  <script src="js/halaman-skdr.js?v=1.2.0"></script>
+  <script src="js/halaman-admin.js?v=1.2.0"></script>
+  <script src="js/profil.js?v=1.2.0"></script>
+  <script src="js/app.js?v=1.2.0"></script>
+</body>
+</html>
